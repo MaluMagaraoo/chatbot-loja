@@ -11,18 +11,28 @@
     "site": "https://exemplo.invalid"
   },
   "horario_funcionamento": {
-    "segunda_a_sexta": "09:00-19:00",
+    "segunda": "09:00-19:00",
+    "terca": "09:00-19:00",
+    "quarta": "09:00-19:00",
+    "quinta": "09:00-19:00",
+    "sexta": "09:00-19:00",
     "sabado": "09:00-14:00",
-    "domingo_e_feriados": "fechado"
+    "domingo": null,
+    "feriados": "fechado"
   },
   "pagamento": {
-    "formas": ["Pix", "cartão de crédito", "cartão de débito", "dinheiro (só na loja física)"],
+    "formas": [
+      "Pix",
+      "cartão de crédito",
+      "cartão de débito",
+      "dinheiro (só na loja física)"
+    ],
     "parcelamento": "Cartão de crédito em até 3x sem juros para compras a partir de R$ 150,00.",
     "observacoes": "Pedidos para entrega são pagos por link de pagamento (Pix ou cartão) antes do envio."
   },
   "entrega": {
     "como_funciona": "Entregamos em Brasília/DF de segunda a sábado. Pedidos pagos até 12:00 são entregues no mesmo dia; depois disso, no próximo dia útil.",
-    "frete_gratis": "Se a soma dos produtos (sem contar a entrega) for R$ 200,00 ou mais, a entrega é grátis e a taxa da região NÃO é cobrada. Abaixo disso, cobra-se a taxa da região.",
+    "frete_gratis_a_partir_de": 200.0,
     "taxas_por_regiao": {
       "Asa Norte": 8.0,
       "Asa Sul": 8.0,
@@ -38,35 +48,140 @@
   },
   "trocas_e_devolucoes": "Trocas em até 7 dias após o recebimento, com o produto lacrado e nota fiscal. Rações e petiscos abertos não podem ser trocados. Produto com defeito: trocamos ou devolvemos o valor. Para iniciar uma troca, o cliente fala com um atendente.",
   "produtos": [
-    {"codigo": "RAC-CAO-AD-15", "nome": "Ração Premium Cães Adultos 15 kg", "categoria": "ração", "preco": 189.9, "estoque": 12},
-    {"codigo": "RAC-CAO-FI-3", "nome": "Ração Premium Filhotes 3 kg", "categoria": "ração", "preco": 64.9, "estoque": 20},
-    {"codigo": "RAC-GATO-AD-10", "nome": "Ração Premium Gatos Adultos 10 kg", "categoria": "ração", "preco": 159.9, "estoque": 8},
-    {"codigo": "RAC-GATO-CAST-3", "nome": "Ração Gatos Castrados 3 kg", "categoria": "ração", "preco": 72.5, "estoque": 0},
-    {"codigo": "AREIA-4", "nome": "Areia Sanitária Grãos Finos 4 kg", "categoria": "higiene", "preco": 24.9, "estoque": 30},
-    {"codigo": "TAP-HIG-30", "nome": "Tapete Higiênico 30 unidades", "categoria": "higiene", "preco": 49.9, "estoque": 15},
-    {"codigo": "PET-BIF-500", "nome": "Petisco Bifinho Carne 500 g", "categoria": "petisco", "preco": 29.9, "estoque": 25},
-    {"codigo": "COL-AJ-M", "nome": "Coleira Ajustável Nylon tamanho M", "categoria": "acessório", "preco": 34.9, "estoque": 6},
-    {"codigo": "CAMA-G", "nome": "Cama Pet Acolchoada tamanho G", "categoria": "acessório", "preco": 139.9, "estoque": 3},
-    {"codigo": "ARR-GATO", "nome": "Arranhador para Gatos com Plataforma", "categoria": "acessório", "preco": 119.9, "estoque": 2},
-    {"codigo": "SHAMPOO-NEUTRO", "nome": "Shampoo Neutro para Cães e Gatos 500 ml", "categoria": "higiene", "preco": 27.9, "estoque": 18}
+    {
+      "codigo": "RAC-CAO-AD-15",
+      "nome": "Ração Premium Cães Adultos 15 kg",
+      "categoria": "ração",
+      "preco": 189.9,
+      "estoque": 12
+    },
+    {
+      "codigo": "RAC-CAO-FI-3",
+      "nome": "Ração Premium Filhotes 3 kg",
+      "categoria": "ração",
+      "preco": 64.9,
+      "estoque": 20
+    },
+    {
+      "codigo": "RAC-GATO-AD-10",
+      "nome": "Ração Premium Gatos Adultos 10 kg",
+      "categoria": "ração",
+      "preco": 159.9,
+      "estoque": 8
+    },
+    {
+      "codigo": "RAC-GATO-CAST-3",
+      "nome": "Ração Gatos Castrados 3 kg",
+      "categoria": "ração",
+      "preco": 72.5,
+      "estoque": 0
+    },
+    {
+      "codigo": "AREIA-4",
+      "nome": "Areia Sanitária Grãos Finos 4 kg",
+      "categoria": "higiene",
+      "preco": 24.9,
+      "estoque": 30
+    },
+    {
+      "codigo": "TAP-HIG-30",
+      "nome": "Tapete Higiênico 30 unidades",
+      "categoria": "higiene",
+      "preco": 49.9,
+      "estoque": 15
+    },
+    {
+      "codigo": "PET-BIF-500",
+      "nome": "Petisco Bifinho Carne 500 g",
+      "categoria": "petisco",
+      "preco": 29.9,
+      "estoque": 25
+    },
+    {
+      "codigo": "COL-AJ-M",
+      "nome": "Coleira Ajustável Nylon tamanho M",
+      "categoria": "acessório",
+      "preco": 34.9,
+      "estoque": 6
+    },
+    {
+      "codigo": "CAMA-G",
+      "nome": "Cama Pet Acolchoada tamanho G",
+      "categoria": "acessório",
+      "preco": 139.9,
+      "estoque": 3
+    },
+    {
+      "codigo": "ARR-GATO",
+      "nome": "Arranhador para Gatos com Plataforma",
+      "categoria": "acessório",
+      "preco": 119.9,
+      "estoque": 2
+    },
+    {
+      "codigo": "SHAMPOO-NEUTRO",
+      "nome": "Shampoo Neutro para Cães e Gatos 500 ml",
+      "categoria": "higiene",
+      "preco": 27.9,
+      "estoque": 18
+    }
   ],
   "servicos": {
     "observacoes": "Serviços com hora marcada, de segunda a sábado, no horário de funcionamento. Atendemos cães e gatos. É obrigatório estar com a vacinação em dia.",
     "duracao_minutos": 60,
     "lista": [
-      {"codigo": "BANHO-P", "nome": "Banho porte pequeno (até 10 kg)", "preco": 50.0},
-      {"codigo": "BANHO-M", "nome": "Banho porte médio (10 a 25 kg)", "preco": 65.0},
-      {"codigo": "BANHO-G", "nome": "Banho porte grande (acima de 25 kg)", "preco": 80.0},
-      {"codigo": "TOSA-HIG", "nome": "Tosa higiênica (qualquer porte)", "preco": 40.0},
-      {"codigo": "BANHO-TOSA-P", "nome": "Banho e tosa completa porte pequeno", "preco": 85.0}
-    ]
+      {
+        "codigo": "BANHO-P",
+        "nome": "Banho porte pequeno (até 10 kg)",
+        "preco": 50.0
+      },
+      {
+        "codigo": "BANHO-M",
+        "nome": "Banho porte médio (10 a 25 kg)",
+        "preco": 65.0
+      },
+      {
+        "codigo": "BANHO-G",
+        "nome": "Banho porte grande (acima de 25 kg)",
+        "preco": 80.0
+      },
+      {
+        "codigo": "TOSA-HIG",
+        "nome": "Tosa higiênica (qualquer porte)",
+        "preco": 40.0
+      },
+      {
+        "codigo": "BANHO-TOSA-P",
+        "nome": "Banho e tosa completa porte pequeno",
+        "preco": 85.0
+      }
+    ],
+    "atendimentos_simultaneos": 1
   },
   "perguntas_frequentes": [
-    {"pergunta": "Vocês abrem domingo?", "resposta": "Não, aos domingos e feriados a loja fica fechada."},
-    {"pergunta": "Aceitam Pix?", "resposta": "Sim, aceitamos Pix."},
-    {"pergunta": "Entregam no meu bairro?", "resposta": "Depende da região. Veja a lista de regiões e taxas de entrega; fora dela, um atendente confirma."},
-    {"pergunta": "Posso levar meu pet sem agendar?", "resposta": "Banho e tosa só com horário marcado."},
-    {"pergunta": "Vocês têm veterinário?", "resposta": "Não temos atendimento veterinário na loja."},
-    {"pergunta": "Posso buscar o pedido na loja?", "resposta": "Pode sim, a retirada na loja não tem custo."}
+    {
+      "pergunta": "Vocês abrem domingo?",
+      "resposta": "Não, aos domingos e feriados a loja fica fechada."
+    },
+    {
+      "pergunta": "Aceitam Pix?",
+      "resposta": "Sim, aceitamos Pix."
+    },
+    {
+      "pergunta": "Entregam no meu bairro?",
+      "resposta": "Depende da região. Veja a lista de regiões e taxas de entrega; fora dela, um atendente confirma."
+    },
+    {
+      "pergunta": "Posso levar meu pet sem agendar?",
+      "resposta": "Banho e tosa só com horário marcado."
+    },
+    {
+      "pergunta": "Vocês têm veterinário?",
+      "resposta": "Não temos atendimento veterinário na loja."
+    },
+    {
+      "pergunta": "Posso buscar o pedido na loja?",
+      "resposta": "Pode sim, a retirada na loja não tem custo."
+    }
   ]
 }

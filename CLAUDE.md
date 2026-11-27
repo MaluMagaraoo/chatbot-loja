@@ -32,8 +32,8 @@ Pendentes: como o humano assume a conversa (etapa 5; verificar se o app WhatsApp
 ## Plano da fase 1
 
 1. Base de conhecimento de exemplo ✅
-2. Bot no terminal com regras de comportamento
-3. Ações: anotar pedido, agendar horário, link de pagamento (simulado)
+2. Bot no terminal com regras de comportamento ✅
+3. Ações: anotar pedido, agendar horário, link de pagamento (simulado) ✅ — `bot/acoes.py`; contas e validações no código, nunca na IA; bot pede "Posso confirmar?" antes de gravar
 4. Webhook do WhatsApp (número de teste)
 5. Transferência para humano e registro das conversas
 6. Link de pagamento real
@@ -43,6 +43,7 @@ Pendentes: como o humano assume a conversa (etapa 5; verificar se o app WhatsApp
 - Responde só sobre a loja.
 - Nunca inventa preço, prazo, estoque ou política. Se não está no `loja.json`, diz que não sabe e oferece um atendente.
 - Passa para humano quando o cliente pedir.
+- Totais, frete, estoque e horários livres vêm sempre das ações (código), não da IA.
 
 ## Cuidados
 
