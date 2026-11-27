@@ -151,6 +151,9 @@ async def receber(request: Request, tarefas: BackgroundTasks):
     for entry in dados.get("entry", []):
         for change in entry.get("changes", []):
             valor = change.get("value", {})
+            for st in valor.get("statuses", []):  # resultado da entrega das mensagens que o bot enviou
+                if st.get("status") == "failed":
+                    log.error("Entrega falhou para %s: %s", st.get("recipient_id"), st.get("errors"))
             nomes = {c.get("wa_id"): c.get("profile", {}).get("name") for c in valor.get("contacts", [])}
             for msg in valor.get("messages", []):  # eventos sem "messages" são status de entrega: ignorados
                 cliente = msg.get("from")
