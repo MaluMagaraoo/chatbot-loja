@@ -37,7 +37,9 @@ CREATE TABLE IF NOT EXISTS agendamentos (
 
 
 def conectar(caminho: str | Path = CAMINHO_PADRAO) -> sqlite3.Connection:
-    con = sqlite3.connect(caminho)
+    # check_same_thread=False: no servidor a mesma conexão é usada por threads diferentes
+    # (uma de cada vez, protegida pelo lock do cliente em bot/whatsapp.py).
+    con = sqlite3.connect(caminho, check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
     return con

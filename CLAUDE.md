@@ -27,7 +27,7 @@ O disparador de mensagens é **outro projeto**, não entra aqui.
 | Loja de exemplo | Pet shop fictício em Brasília (`lojas/exemplo`) |
 | Prazo | Até meados de dezembro de 2026 |
 
-Pendentes: como o humano assume a conversa (etapa 5; verificar se o app WhatsApp Business e a Cloud API podem usar o mesmo número); se o bot precisa consultar estoque e preço ao vivo (por enquanto ficam fixos no JSON).
+Pendentes: como o humano assume a conversa (etapa 5). Pela doc da Meta, usar o app WhatsApp Business e a Cloud API no mesmo número ("coexistence") exige ser Tech Provider/Solution Partner — não vale para nós por enquanto; se o bot precisa consultar estoque e preço ao vivo (por enquanto ficam fixos no JSON).
 
 ## Plano da fase 1
 
@@ -51,11 +51,13 @@ Pendentes: como o humano assume a conversa (etapa 5; verificar se o app WhatsApp
 - **LGPD:** telefone, nome e conversas são dados pessoais; guardar só o necessário.
 - **Segredos:** em `.env` (no `.gitignore`); `.env.example` vai para o git.
 - **Gemini grátis:** pelos termos (mar/2026), o Google usa o conteúdo da camada gratuita para melhorar produtos, com possível revisão humana. Limite medido em 27/11/2026: 15 requisições/minuto no `gemini-3.5-flash-lite`. Serve para testes com a loja fictícia; com clientes reais, usar camada paga do Gemini ou o Claude.
+- **WhatsApp custos (doc Meta, out/2026):** mensagens do cliente não são cobradas; respostas dentro da janela de 24h são livres de template e cada número tem 1.000 mensagens de serviço grátis/mês. Fora da janela de 24h só com template aprovado.
 - **Custos:** com o Claude, limite de gasto configurado no Console da Anthropic.
 
 ## Comandos
 
 ```bash
 uv sync                 # instala dependências
-uv run python -m bot    # conversa com o bot no terminal (etapa 2)
+uv run python -m bot    # conversa com o bot no terminal (--debug mostra tokens)
+uv run uvicorn bot.whatsapp:app --port 8000   # webhook do WhatsApp (precisa de túnel HTTPS para a Meta)
 ```
