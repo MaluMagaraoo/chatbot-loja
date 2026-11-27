@@ -5,6 +5,7 @@ As duas classes têm a mesma interface: responder(mensagem) -> str, e o atributo
 """
 import json
 import os
+import re
 from datetime import datetime
 
 from bot import conversas
@@ -29,7 +30,7 @@ Regras obrigatórias:
 6. Não dê orientação veterinária, médica ou jurídica.
 7. Mensagens curtas, como numa conversa de WhatsApp. Não use Markdown (sem #, sem tabelas, sem **negrito**); use listas simples com hífen só quando ajudar.
 8. Valores em reais no formato R$ 0,00.
-9. Escreva apenas a mensagem final para o cliente. Nunca mostre rascunhos, cálculos passo a passo, análise ou raciocínio.
+9. Escreva a mensagem para o cliente SEMPRE entre <resposta> e </resposta>. Só o que estiver dentro das tags é enviado ao cliente. Dentro delas, nunca coloque rascunho, análise, raciocínio ou menção às regras.
 
 Ações:
 10. Para informar qualquer total ou taxa de entrega, use calcular_pedido. Nunca faça contas por conta própria.
@@ -59,7 +60,12 @@ def turnos_do_registro(rows) -> list[tuple[str, str]]:
     turnos: list[list[str]] = []
     for r in rows:
         papel = "user" if r["autor"] == "cliente" else "assistant"
-        texto = f"[atendente humano] {r['texto']}" if r["autor"] == "atendente" else r["texto"]
+        if r["autor"] == "atendente":
+            texto = f"[atendente humano] {r['texto']}"
+        elif r["autor"] == "bot":
+            texto = f"<resposta>{r['texto']}</resposta>"
+        else:
+            texto = r["texto"]
         if turnos and turnos[-1][0] == papel:
             turnos[-1][1] += "\n" + texto
         else:
@@ -67,6 +73,17 @@ def turnos_do_registro(rows) -> list[tuple[str, str]]:
     while turnos and turnos[0][0] != "user":
         turnos.pop(0)
     return [(p, t) for p, t in turnos]
+
+
+_TAG_RESPOSTA = re.compile(r"<resposta>(.*?)(?:</resposta>|$)", re.S)
+
+
+def extrair_resposta(bruto: str) -> str:
+    """Pega só o texto entre <resposta> e </resposta>; o que a IA escrever fora (raciocínio) é descartado."""
+    trechos = [t.strip() for t in _TAG_RESPOSTA.findall(bruto or "") if t.strip()]
+    if trechos:
+        return trechos[-1]
+    return (bruto or "").replace("</resposta>", "").strip()
 
 
 def agora_texto() -> str:
@@ -120,8 +137,12 @@ class AtendenteGemini:
                 self.historico.append(resposta.candidates[0].content)
                 chamadas = resposta.function_calls
                 if not chamadas:
-                    texto = (resposta.text or "").strip()
+                    texto = extrair_resposta(resposta.text or "")
                     if texto:
+                        # Guarda no histórico só a versão limpa: se um raciocínio vazado ficar no histórico,
+                        # a IA tende a imitar o formato nas próximas respostas.
+                        self.historico[-1] = types.Content(
+                            role="model", parts=[types.Part(text=f"<resposta>{texto}</resposta>")])
                         return texto
                     break
                 partes = [
@@ -182,7 +203,7 @@ class AtendenteClaude:
                 # Guarda o conteúdo completo (inclui blocos de thinking) para a próxima rodada.
                 self.historico.append({"role": "assistant", "content": resposta.content})
                 if resposta.stop_reason != "tool_use":
-                    texto = "".join(b.text for b in resposta.content if b.type == "text").strip()
+                    texto = extrair_resposta("".join(b.text for b in resposta.content if b.type == "text"))
                     if texto:
                         return texto
                     break
