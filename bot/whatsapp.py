@@ -68,14 +68,30 @@ def _primeira_vez(msg_id: str) -> bool:
         return True
 
 
-def enviar_texto(para: str, texto: str) -> bool:
-    r = httpx.post(
+def _com_nono_digito(numero: str) -> str | None:
+    """Celular brasileiro que chega sem o 9 (55 + DDD + 8 dígitos) -> versão com o 9."""
+    if len(numero) == 12 and numero.startswith("55") and numero[4] in "6789":
+        return numero[:4] + "9" + numero[4:]
+    return None
+
+
+def _post_mensagem(para: str, texto: str) -> httpx.Response:
+    return httpx.post(
         f"https://graph.facebook.com/{API_VERSION}/{PHONE_NUMBER_ID}/messages",
         headers={"Authorization": f"Bearer {TOKEN}"},
         json={"messaging_product": "whatsapp", "recipient_type": "individual",
               "to": para, "type": "text", "text": {"body": texto}},
         timeout=30,
     )
+
+
+def enviar_texto(para: str, texto: str) -> bool:
+    r = _post_mensagem(para, texto)
+    # Número de teste da Meta: a lista de destinatários guarda o celular com o 9, mas o WhatsApp
+    # às vezes manda o número do cliente sem ele. Erro 131030 = "fora da lista"; tenta com o 9.
+    alternativo = _com_nono_digito(para)
+    if r.status_code >= 400 and alternativo and r.json().get("error", {}).get("code") == 131030:
+        r = _post_mensagem(alternativo, texto)
     if r.status_code >= 400:
         log.error("Falha ao enviar para %s: %s %s", para, r.status_code, r.text)
         return False
