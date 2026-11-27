@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{NOME_LOJA}} - atendimento (demonstração)</title>
+<style>
+  :root { --verde: #0b7a5c; --verde-escuro: #075e47; --fundo: #ece5dd; --cliente: #d9fdd3; --bot: #ffffff; --texto: #111b21; --cinza: #667781; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texto); background: #d1d7db; display: flex; justify-content: center; }
+  .app { width: 100%; max-width: 480px; height: 100%; display: flex; flex-direction: column; background: var(--fundo); box-shadow: 0 0 24px rgba(0,0,0,.15); }
+  header { background: var(--verde); color: #fff; padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: #fff; color: var(--verde); display: grid; place-items: center; font-weight: 700; font-size: 1.1rem; flex: none; }
+  .titulo { flex: 1; min-width: 0; }
+  .titulo b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .titulo small { opacity: .85; }
+  header button { background: transparent; border: 1px solid rgba(255,255,255,.6); color: #fff; border-radius: 16px; padding: 4px 10px; font: inherit; font-size: .8rem; cursor: pointer; }
+  .aviso { background: #fff3c4; color: #5c4a00; font-size: .78rem; padding: 6px 12px; text-align: center; }
+  #mensagens { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .msg { max-width: 82%; padding: 6px 9px 4px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; font-size: .95rem; box-shadow: 0 1px .5px rgba(0,0,0,.13); }
+  .msg.cliente { align-self: flex-end; background: var(--cliente); border-top-right-radius: 2px; }
+  .msg.bot, .msg.atendente { align-self: flex-start; background: var(--bot); border-top-left-radius: 2px; }
+  .msg .autor { display: block; font-size: .72rem; font-weight: 600; color: var(--verde); margin-bottom: 2px; }
+  .msg.atendente .autor { color: #a35200; }
+  .sistema { align-self: center; background: #e1f2fb; color: #3b5563; font-size: .78rem; padding: 4px 10px; border-radius: 8px; margin: 6px 0; text-align: center; }
+  .digitando { align-self: flex-start; color: var(--cinza); font-size: .85rem; font-style: italic; padding: 4px 8px; }
+  form { display: flex; gap: 8px; padding: 8px; background: #f0f2f5; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  textarea { flex: 1; resize: none; border: 0; border-radius: 20px; padding: 10px 14px; font: inherit; font-size: 16px; max-height: 120px; outline: none; }
+  form button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--verde); color: #fff; font-size: 1.2rem; cursor: pointer; flex: none; }
+  form button:disabled { background: #9bb8af; cursor: default; }
+  #tela-codigo { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; padding: 20px; }
+  #tela-codigo div { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 340px; }
+  #tela-codigo h2 { margin: 0 0 8px; font-size: 1.1rem; }
+  #tela-codigo p { margin: 0 0 12px; color: var(--cinza); font-size: .9rem; }
+  #tela-codigo input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; }
+  #tela-codigo button { margin-top: 12px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: var(--verde); color: #fff; font: inherit; cursor: pointer; }
+  #erro-codigo { color: #b3261e; font-size: .85rem; min-height: 1.2em; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="avatar" id="avatar"></div>
+    <div class="titulo"><b>{{NOME_LOJA}}</b><small id="status">atendimento automático</small></div>
+    <button type="button" id="nova">Nova conversa</button>
+  </header>
+  <div class="aviso">Demonstração com loja fictícia. Não envie dados pessoais reais.</div>
+  <div id="mensagens" aria-live="polite"></div>
+  <form id="form">
+    <textarea id="texto" rows="1" placeholder="Mensagem" maxlength="1000" aria-label="Mensagem"></textarea>
+    <button id="enviar" aria-label="Enviar">&#10148;</button>
+  </form>
+</div>
+
+<div id="tela-codigo" role="dialog" aria-modal="true">
+  <div>
+    <h2>Código de acesso</h2>
+    <p>Digite o código que você recebeu para testar o atendimento.</p>
+    <input id="codigo" type="password" autocomplete="off">
+    <div id="erro-codigo"></div>
+    <button type="button" id="entrar">Entrar</button>
+  </div>
+</div>
+
+<script>
+const PEDE_CODIGO = {{PEDE_CODIGO}};
+const $ = (id) => document.getElementById(id);
+const lista = $("mensagens");
+let sessao = localStorage.getItem("chat_sessao");
+let codigo = localStorage.getItem("chat_codigo") || "";
+let ultimoId = 0;
+let aguardando = false;
+let modoAtual = "bot";
+let indicador = null;
+
+$("avatar").textContent = "{{NOME_LOJA}}".trim().charAt(0).toUpperCase();
+
+function novaSessao() {
+  sessao = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^a-zA-Z0-9-]/g, "");
+  localStorage.setItem("chat_sessao", sessao);
+  ultimoId = 0;
+  lista.innerHTML = "";
+  sistema("Envie uma mensagem para começar. Ex.: \"vocês abrem sábado?\"");
+}
+
+function sistema(texto) {
+  const d = document.createElement("div");
+  d.className = "sistema";
+  d.textContent = texto;
+  lista.appendChild(d);
+  rolar();
+}
+
+function adicionar(m) {
+  const d = document.createElement("div");
+  d.className = "msg " + m.autor;
+  if (m.autor !== "cliente") {
+    const a = document.createElement("span");
+    a.className = "autor";
+    a.textContent = m.autor === "atendente" ? "Atendente" : "Assistente virtual";
+    d.appendChild(a);
+  }
+  d.appendChild(document.createTextNode(m.texto));
+  lista.insertBefore(d, indicador && indicador.isConnected ? indicador : null);
+  rolar();
+}
+
+function rolar() { lista.scrollTop = lista.scrollHeight; }
+
+function mostrarDigitando(sim) {
+  if (sim && !indicador) {
+    indicador = document.createElement("div");
+    indicador.className = "digitando";
+    indicador.textContent = "digitando...";
+    lista.appendChild(indicador);
+    rolar();
+  } else if (!sim && indicador) {
+    indicador.remove();
+    indicador = null;
+  }
+}
+
+async function buscar() {
+  if (!sessao || (PEDE_CODIGO && !codigo)) return;
+  try {
+    const r = await fetch(`/api/chat/mensagens?sessao=${encodeURIComponent(sessao)}&codigo=${encodeURIComponent(codigo)}&depois=${ultimoId}`);
+    if (r.status === 401) { pedirCodigo("Código incorreto."); return; }
+    if (!r.ok) return;
+    const dados = await r.json();
+    for (const m of dados.mensagens) {
+      if (m.id > ultimoId) { ultimoId = m.id; adicionar(m); }
+    }
+    if (dados.modo !== modoAtual) {
+      modoAtual = dados.modo;
+      $("status").textContent = modoAtual === "humano" ? "conversando com um atendente" : "atendimento automático";
+      if (modoAtual === "humano") sistema("Conversa transferida para um atendente da loja.");
+    }
+  } catch (e) { /* sem conexão: tenta de novo no próximo ciclo */ }
+}
+
+async function enviar(texto) {
+  aguardando = true;
+  $("enviar").disabled = true;
+  adicionar({ autor: "cliente", texto });
+  if (modoAtual === "bot") mostrarDigitando(true);
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessao, codigo, texto }),
+    });
+    if (r.status === 401) { pedirCodigo("Código incorreto."); }
+    else if (!r.ok) { sistema("Não consegui enviar. Tente de novo em instantes."); }
+  } catch (e) {
+    sistema("Sem conexão com o servidor. Se a página ficou parada, ele pode estar acordando (leva até 1 minuto).");
+  }
+  // A mensagem do cliente já foi exibida; a busca traz a mesma do servidor, então pula o id dela.
+  const antes = ultimoId;
+  await buscarSemDuplicar(antes, texto);
+  mostrarDigitando(false);
+  aguardando = false;
+  $("enviar").disabled = false;
+  $("texto").focus();
+}
+
+async function buscarSemDuplicar(antes, texto) {
+  try {
+    const r = await fetch(`/api/chat/mensagens?sessao=${encodeURIComponent(sessao)}&codigo=${encodeURIComponent(codigo)}&depois=${antes}`);
+    if (!r.ok) return;
+    const dados = await r.json();
+    let pulou = false;
+    for (const m of dados.mensagens) {
+      if (m.id <= ultimoId) continue;
+      ultimoId = m.id;
+      if (!pulou && m.autor === "cliente" && m.texto === texto) { pulou = true; continue; }
+      adicionar(m);
+    }
+  } catch (e) {}
+}
+
+function pedirCodigo(erro) {
+  $("erro-codigo").textContent = erro || "";
+  $("tela-codigo").style.display = "flex";
+  $("codigo").focus();
+}
+
+$("entrar").onclick = () => {
+  codigo = $("codigo").value.trim();
+  localStorage.setItem("chat_codigo", codigo);
+  $("tela-codigo").style.display = "none";
+  buscar();
+};
+$("codigo").addEventListener("keydown", (e) => { if (e.key === "Enter") $("entrar").click(); });
+
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  const t = $("texto").value.trim();
+  if (!t || aguardando) return;
+  $("texto").value = "";
+  $("texto").style.height = "";
+  enviar(t);
+};
+$("texto").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); }
+});
+$("texto").addEventListener("input", (e) => {
+  e.target.style.height = "";
+  e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+});
+$("nova").onclick = () => { if (confirm("Começar uma nova conversa?")) { modoAtual = "bot"; $("status").textContent = "atendimento automático"; novaSessao(); } };
+
+if (!sessao) novaSessao(); else buscar();
+if (PEDE_CODIGO && !codigo) pedirCodigo();
+setInterval(() => { if (!aguardando) buscar(); }, 3000);
+</script>
+</body>
+</html>

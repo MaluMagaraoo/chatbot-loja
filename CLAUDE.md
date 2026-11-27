@@ -36,7 +36,8 @@ Atendimento humano: pelo painel web, porque usar o app WhatsApp Business e a Clo
 3. Ações: anotar pedido, agendar horário, link de pagamento (simulado) ✅ — `bot/acoes.py`; contas e validações no código, nunca na IA; bot pede "Posso confirmar?" antes de gravar
 4. Webhook do WhatsApp (número de teste) — código pronto (`bot/whatsapp.py`); falta conectar ao app da Meta
 5. Transferência para humano e registro das conversas ✅ — ação `chamar_atendente` + painel web com senha (`bot/painel.py`); bot fica em silêncio no modo humano e retoma com o histórico salvo
-6. Link de pagamento real
+6. Link de pagamento real (provável Asaas sandbox para a demo)
+7. Demo na nuvem: chat web (`bot/chat_web.py`, `/chat`) hospedado no Render (plano grátis: dorme após 15 min sem uso e apaga o SQLite)
 
 ## Regras do bot (não negociáveis)
 
@@ -51,6 +52,7 @@ Atendimento humano: pelo painel web, porque usar o app WhatsApp Business e a Clo
 - **LGPD:** telefone, nome e conversas são dados pessoais; guardar só o necessário.
 - **Segredos:** em `.env` (no `.gitignore`); `.env.example` vai para o git.
 - **Gemini grátis:** pelos termos (mar/2026), o Google usa o conteúdo da camada gratuita para melhorar produtos, com possível revisão humana. Limite medido em 27/11/2026: 15 requisições/minuto no `gemini-3.5-flash-lite`. Serve para testes com a loja fictícia; com clientes reais, usar camada paga do Gemini ou o Claude.
+- **WhatsApp bloqueado (27/11/2026):** conta comercial de teste travada (erro 131031; health_status: perfil incompleto, verificação de empresa, forma de pagamento). Desbloqueio só por "Solicitar análise" no Business Support Home. Verificação exige empresa real (a do cliente).
 - **WhatsApp custos (doc Meta, out/2026):** mensagens do cliente não são cobradas; respostas dentro da janela de 24h são livres de template e cada número tem 1.000 mensagens de serviço grátis/mês. Fora da janela de 24h só com template aprovado.
 - **Custos:** com o Claude, limite de gasto configurado no Console da Anthropic.
 
@@ -59,6 +61,7 @@ Atendimento humano: pelo painel web, porque usar o app WhatsApp Business e a Clo
 ```bash
 uv sync                 # instala dependências
 uv run python -m bot    # conversa com o bot no terminal (--debug mostra tokens)
-uv run uvicorn bot.servidor:app --port 8000   # webhook (/webhook) + painel do atendente (/painel)
+uv run uvicorn bot.servidor:app --port 8000   # chat web (/chat) + webhook (/webhook) + painel (/painel)
+uv export --no-hashes --no-dev --no-emit-project -o requirements.txt   # atualizar após mudar dependências (usado no deploy)
 "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --url http://localhost:8000   # túnel HTTPS temporário para a Meta
 ```

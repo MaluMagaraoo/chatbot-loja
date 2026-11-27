@@ -1,17 +1,23 @@
-"""Servidor: webhook do WhatsApp (/webhook) + painel do atendente (/painel).
+"""Servidor: chat web (/chat), webhook do WhatsApp (/webhook) e painel do atendente (/painel).
 
-Rodar:  uv run uvicorn bot.servidor:app --port 8000
+Rodar localmente:  uv run uvicorn bot.servidor:app --port 8000
+Na nuvem (Render): uvicorn bot.servidor:app --host 0.0.0.0 --port $PORT
 """
-from fastapi import FastAPI
-from fastapi.responses import RedirectResponse
+from dotenv import load_dotenv
 
-from bot import painel, whatsapp
+load_dotenv()
 
-app = FastAPI()
+from fastapi import FastAPI  # noqa: E402
+from fastapi.responses import RedirectResponse  # noqa: E402
+
+from bot import chat_web, painel, whatsapp  # noqa: E402
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(chat_web.router)
 app.include_router(whatsapp.router)
 app.include_router(painel.router)
 
 
 @app.get("/")
 def inicio():
-    return RedirectResponse("/painel")
+    return RedirectResponse("/chat")

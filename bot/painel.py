@@ -13,7 +13,8 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 from bot import conversas
 from bot.db import conectar
-from bot.whatsapp import LOJA_ID, enviar_texto, esquecer_atendente, loja
+from bot.atendimento import LOJA_ID, esquecer_atendente, loja
+from bot.whatsapp import enviar_texto
 
 router = APIRouter(prefix="/painel")
 _basic = HTTPBasic()
@@ -115,7 +116,8 @@ def responder(cliente: str, texto: str = Form(...)):
         try:
             if conversas.modo(con, LOJA_ID, cliente) != "humano":
                 raise HTTPException(status_code=409, detail="Assuma a conversa antes de responder.")
-            enviado = enviar_texto(cliente, texto)
+            # Chat web: a página busca as mensagens novas sozinha; WhatsApp: envia pela API da Meta.
+            enviado = True if cliente.startswith("web-") else enviar_texto(cliente, texto)
             conversas.registrar(con, LOJA_ID, cliente, "atendente", texto if enviado else f"[NÃO ENVIADO] {texto}")
         finally:
             con.close()

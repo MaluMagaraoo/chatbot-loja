@@ -45,3 +45,10 @@ def listar(con: sqlite3.Connection, loja: str) -> list[sqlite3.Row]:
         " FROM conversas c WHERE c.loja = ? ORDER BY (c.modo = 'humano') DESC, c.atualizado_em DESC",
         (loja,),
     ).fetchall()
+
+
+def mensagens_desde(con: sqlite3.Connection, loja: str, cliente: str, depois_id: int) -> list[sqlite3.Row]:
+    return con.execute(
+        "SELECT id, autor, texto FROM mensagens WHERE loja = ? AND cliente = ? AND id > ? ORDER BY id",
+        (loja, cliente, depois_id),
+    ).fetchall()

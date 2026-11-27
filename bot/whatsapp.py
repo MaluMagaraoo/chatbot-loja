@@ -16,10 +16,7 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 
-from bot import conversas
-from bot.atendente import MSG_FALHA, criar_atendente
-from bot.db import conectar
-from bot.loja import carregar_loja
+from bot.atendimento import processar_mensagem
 
 load_dotenv()
 log = logging.getLogger("uvicorn.error")
@@ -30,36 +27,13 @@ VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN", "")
 APP_SECRET = os.getenv("WHATSAPP_APP_SECRET", "")
 API_VERSION = os.getenv("WHATSAPP_API_VERSION", "v27.0")
 
-MSG_SO_TEXTO = "Por enquanto só consigo ler mensagens de texto. Pode escrever sua dúvida?"
-
 router = APIRouter()
-loja = carregar_loja(os.getenv("LOJA", "exemplo"))
-LOJA_ID = loja["_id"]
-
-# Um atendente (com o histórico da conversa) por cliente, em memória. As mensagens também ficam
-# salvas no banco; se o servidor reiniciar, o atendente é recriado a partir delas.
-_atendentes: dict[str, object] = {}
-_locks: dict[str, threading.Lock] = {}
-_lock_global = threading.Lock()
+_lock = threading.Lock()
 _ja_processadas: OrderedDict[str, None] = OrderedDict()  # a Meta pode reenviar o mesmo evento
 
 
-def _atendente_e_lock(cliente: str):
-    with _lock_global:
-        if cliente not in _atendentes:
-            _atendentes[cliente] = criar_atendente(loja, cliente=cliente)
-            _locks[cliente] = threading.Lock()
-        return _atendentes[cliente], _locks[cliente]
-
-
-def esquecer_atendente(cliente: str) -> None:
-    """Descarta o atendente em memória; o próximo será recriado com o histórico salvo (inclui o atendente humano)."""
-    with _lock_global:
-        _atendentes.pop(cliente, None)
-
-
 def _primeira_vez(msg_id: str) -> bool:
-    with _lock_global:
+    with _lock:
         if msg_id in _ja_processadas:
             return False
         _ja_processadas[msg_id] = None
@@ -98,33 +72,6 @@ def enviar_texto(para: str, texto: str) -> bool:
     return True
 
 
-def processar_mensagem(cliente: str, nome: str | None, texto: str | None) -> None:
-    con = conectar()
-    try:
-        if texto is None:
-            conversas.registrar(con, LOJA_ID, cliente, "cliente", "[mensagem que não é texto]", nome)
-            if conversas.modo(con, LOJA_ID, cliente) == "bot":
-                enviar_texto(cliente, MSG_SO_TEXTO)
-                conversas.registrar(con, LOJA_ID, cliente, "bot", MSG_SO_TEXTO)
-            return
-        if conversas.modo(con, LOJA_ID, cliente) == "humano":
-            conversas.registrar(con, LOJA_ID, cliente, "cliente", texto, nome)
-            return  # um atendente humano está cuidando; o bot fica em silêncio
-        # Cria o atendente ANTES de registrar a mensagem, para ela não entrar duas vezes no histórico.
-        atendente, lock = _atendente_e_lock(cliente)
-        with lock:  # mensagens do mesmo cliente são respondidas em ordem, uma de cada vez
-            conversas.registrar(con, LOJA_ID, cliente, "cliente", texto, nome)
-            try:
-                resposta = atendente.responder(texto)
-            except Exception:
-                log.exception("Erro ao gerar resposta para %s", cliente)
-                resposta = MSG_FALHA
-            enviar_texto(cliente, resposta)
-            conversas.registrar(con, LOJA_ID, cliente, "bot", resposta)
-    finally:
-        con.close()
-
-
 def _assinatura_valida(corpo: bytes, cabecalho: str | None) -> bool:
     if not APP_SECRET:
         return True  # sem app secret configurado, não valida (só para testes)
@@ -161,5 +108,5 @@ async def receber(request: Request, tarefas: BackgroundTasks):
                     continue
                 texto = msg["text"]["body"] if msg.get("type") == "text" else None
                 # Responde 200 na hora e gera a resposta em segundo plano (a Meta reenvia se demorar).
-                tarefas.add_task(processar_mensagem, cliente, nomes.get(cliente), texto)
+                tarefas.add_task(processar_mensagem, cliente, nomes.get(cliente), texto, enviar_texto)
     return {"ok": True}
