@@ -22,7 +22,7 @@
   },
   "entrega": {
     "como_funciona": "Entregamos em Brasília/DF de segunda a sábado. Pedidos pagos até 12:00 são entregues no mesmo dia; depois disso, no próximo dia útil.",
-    "frete_gratis_a_partir_de": 200.0,
+    "frete_gratis": "Se a soma dos produtos (sem contar a entrega) for R$ 200,00 ou mais, a entrega é grátis e a taxa da região NÃO é cobrada. Abaixo disso, cobra-se a taxa da região.",
     "taxas_por_regiao": {
       "Asa Norte": 8.0,
       "Asa Sul": 8.0,

@@ -25,6 +25,7 @@ Regras obrigatórias:
 6. Não dê orientação veterinária, médica ou jurídica.
 7. Mensagens curtas, como numa conversa de WhatsApp. Não use Markdown (sem #, sem tabelas, sem **negrito**); use listas simples com hífen só quando ajudar.
 8. Valores em reais no formato R$ 0,00.
+9. Escreva apenas a mensagem final para o cliente. Nunca mostre rascunhos, cálculos passo a passo, análise ou raciocínio.
 
 Informações da loja (fonte única da verdade):
 {dados}"""

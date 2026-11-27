@@ -49,7 +49,7 @@ Pendentes: como o humano assume a conversa (etapa 5; verificar se o app WhatsApp
 - **WhatsApp:** só a API oficial. Bibliotecas que automatizam o WhatsApp Web (whatsapp-web.js, Baileys) violam os termos e podem fazer o número ser banido.
 - **LGPD:** telefone, nome e conversas são dados pessoais; guardar só o necessário.
 - **Segredos:** em `.env` (no `.gitignore`); `.env.example` vai para o git.
-- **Gemini grátis:** pelos termos (mar/2026), o Google usa o conteúdo da camada gratuita para melhorar produtos, com possível revisão humana. Serve para testes com a loja fictícia; com clientes reais, usar camada paga do Gemini ou o Claude.
+- **Gemini grátis:** pelos termos (mar/2026), o Google usa o conteúdo da camada gratuita para melhorar produtos, com possível revisão humana. Limite medido em 27/11/2026: 15 requisições/minuto no `gemini-3.5-flash-lite`. Serve para testes com a loja fictícia; com clientes reais, usar camada paga do Gemini ou o Claude.
 - **Custos:** com o Claude, limite de gasto configurado no Console da Anthropic.
 
 ## Comandos
