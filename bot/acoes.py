@@ -9,6 +9,7 @@ import sqlite3
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
 
+from bot import conversas
 from bot.pagamento import gerar_link_pagamento
 
 FUSO = timezone(timedelta(hours=-3))  # Brasília: UTC-3, sem horário de verão desde 2019
@@ -81,6 +82,16 @@ FERRAMENTAS = [
             "required": ["nome_cliente", "nome_pet", "codigo_servico", "data", "hora"],
         },
     },
+    {
+        "name": "chamar_atendente",
+        "description": "Transfere a conversa para um atendente humano; depois disso o bot para de responder este cliente. "
+                       "Use quando o cliente pedir para falar com uma pessoa, ou quando você oferecer um atendente e o cliente aceitar.",
+        "parameters": {
+            "type": "object",
+            "properties": {"motivo": {"type": "string", "description": "Resumo curto do que o cliente precisa."}},
+            "required": ["motivo"],
+        },
+    },
 ]
 
 
@@ -102,6 +113,7 @@ class Acoes:
             "registrar_pedido": self.registrar_pedido,
             "horarios_disponiveis": self.horarios_disponiveis,
             "agendar_servico": self.agendar_servico,
+            "chamar_atendente": self.chamar_atendente,
         }.get(nome)
         if not funcao:
             return {"erro": f"ação desconhecida: {nome}"}
@@ -228,3 +240,10 @@ class Acoes:
         self.con.commit()
         return {"agendamento": cur.lastrowid, "servico": servico["nome"], "preco": servico["preco"],
                 "data": data, "hora": hora}
+
+    # ---------- atendimento humano ----------
+
+    def chamar_atendente(self, motivo: str) -> dict:
+        conversas.definir_modo(self.con, self.loja_id, self.cliente, "humano", motivo)
+        return {"ok": True, "instrucao": "Avise o cliente que um atendente vai continuar a conversa por aqui. "
+                                         "Se a loja estiver fechada agora, diga que a resposta vem no próximo horário de funcionamento."}

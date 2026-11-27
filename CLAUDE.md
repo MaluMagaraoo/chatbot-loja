@@ -27,15 +27,15 @@ O disparador de mensagens é **outro projeto**, não entra aqui.
 | Loja de exemplo | Pet shop fictício em Brasília (`lojas/exemplo`) |
 | Prazo | Até meados de dezembro de 2026 |
 
-Pendentes: como o humano assume a conversa (etapa 5). Pela doc da Meta, usar o app WhatsApp Business e a Cloud API no mesmo número ("coexistence") exige ser Tech Provider/Solution Partner — não vale para nós por enquanto; se o bot precisa consultar estoque e preço ao vivo (por enquanto ficam fixos no JSON).
+Atendimento humano: pelo painel web, porque usar o app WhatsApp Business e a Cloud API no mesmo número ("coexistence") exige ser Tech Provider/Solution Partner. Pendentes: se o bot precisa consultar estoque e preço ao vivo (por enquanto ficam fixos no JSON).
 
 ## Plano da fase 1
 
 1. Base de conhecimento de exemplo ✅
 2. Bot no terminal com regras de comportamento ✅
 3. Ações: anotar pedido, agendar horário, link de pagamento (simulado) ✅ — `bot/acoes.py`; contas e validações no código, nunca na IA; bot pede "Posso confirmar?" antes de gravar
-4. Webhook do WhatsApp (número de teste)
-5. Transferência para humano e registro das conversas
+4. Webhook do WhatsApp (número de teste) — código pronto (`bot/whatsapp.py`); falta conectar ao app da Meta
+5. Transferência para humano e registro das conversas ✅ — ação `chamar_atendente` + painel web com senha (`bot/painel.py`); bot fica em silêncio no modo humano e retoma com o histórico salvo
 6. Link de pagamento real
 
 ## Regras do bot (não negociáveis)
@@ -59,5 +59,6 @@ Pendentes: como o humano assume a conversa (etapa 5). Pela doc da Meta, usar o a
 ```bash
 uv sync                 # instala dependências
 uv run python -m bot    # conversa com o bot no terminal (--debug mostra tokens)
-uv run uvicorn bot.whatsapp:app --port 8000   # webhook do WhatsApp (precisa de túnel HTTPS para a Meta)
+uv run uvicorn bot.servidor:app --port 8000   # webhook (/webhook) + painel do atendente (/painel)
+"C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --url http://localhost:8000   # túnel HTTPS temporário para a Meta
 ```

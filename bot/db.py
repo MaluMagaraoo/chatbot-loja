@@ -33,6 +33,26 @@ CREATE TABLE IF NOT EXISTS agendamentos (
     status TEXT NOT NULL DEFAULT 'agendado',
     criado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS conversas (
+    loja TEXT NOT NULL,
+    cliente TEXT NOT NULL,
+    nome TEXT,
+    modo TEXT NOT NULL DEFAULT 'bot',   -- bot | humano (atendente assumiu; bot fica em silêncio)
+    motivo TEXT,                         -- por que chamou o atendente
+    atualizado_em TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (loja, cliente)
+);
+
+CREATE TABLE IF NOT EXISTS mensagens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    loja TEXT NOT NULL,
+    cliente TEXT NOT NULL,
+    autor TEXT NOT NULL,                 -- cliente | bot | atendente
+    texto TEXT NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_mensagens_conversa ON mensagens (loja, cliente, id);
 """
 
 

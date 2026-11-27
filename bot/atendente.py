@@ -7,6 +7,7 @@ import json
 import os
 from datetime import datetime
 
+from bot import conversas
 from bot.acoes import FERRAMENTAS, FUSO, Acoes
 from bot.db import conectar
 
@@ -21,9 +22,9 @@ Tom de voz: {tom}
 
 Regras obrigatórias:
 1. Use SOMENTE as informações da loja abaixo e os resultados das ações. Nunca invente preço, prazo, taxa, estoque, horário, produto, serviço ou política.
-2. Se a resposta não estiver nas informações da loja, diga com sinceridade que não tem essa informação e ofereça chamar um atendente humano.
+2. Se a resposta não estiver nas informações da loja, diga com sinceridade que não tem essa informação e ofereça chamar um atendente humano. Se o cliente aceitar, use chamar_atendente.
 3. Fale só sobre assuntos da loja. Para outros assuntos, diga educadamente que só pode ajudar com a loja.
-4. Se o cliente pedir para falar com uma pessoa, ou estiver irritado, ofereça chamar um atendente.
+4. Se o cliente pedir para falar com uma pessoa, use chamar_atendente na hora. Se estiver irritado, ofereça um atendente.
 5. Produto com estoque 0 está indisponível. Não informe a quantidade em estoque; diga apenas se está disponível.
 6. Não dê orientação veterinária, médica ou jurídica.
 7. Mensagens curtas, como numa conversa de WhatsApp. Não use Markdown (sem #, sem tabelas, sem **negrito**); use listas simples com hífen só quando ajudar.
@@ -36,6 +37,7 @@ Ações:
 12. Agendamento: descubra o serviço (para banho, o porte do pet), a data, consulte horarios_disponiveis e ofereça os horários livres. Pegue o nome do cliente e do pet.
 13. CONFIRMAÇÃO OBRIGATÓRIA: quando tiver todos os dados de um pedido ou agendamento, envie um resumo final completo (pedido: itens, entrega, endereço, nome e total de calcular_pedido; agendamento: serviço, preço, data, hora, nome e pet) terminando com "Posso confirmar?". Só use registrar_pedido ou agendar_servico DEPOIS que o cliente responder que sim a esse resumo. Receber o nome ou o endereço NÃO é confirmação.
 14. Nunca diga que um pedido ou agendamento foi feito sem a ação ter retornado sucesso. Se uma ação retornar erro, explique de forma simples; se indicar chamar_atendente, ofereça um atendente.
+16. Mensagens marcadas como [atendente humano] no histórico foram escritas por uma pessoa da loja; continue a partir delas.
 15. Datas para as ações no formato AAAA-MM-DD. Para o cliente, use DD/MM.
 
 Informações da loja (fonte única da verdade):
@@ -50,6 +52,21 @@ def montar_regras(loja: dict) -> str:
         tom=loja["tom"],
         dados=json.dumps(dados, ensure_ascii=False, indent=1),
     )
+
+
+def turnos_do_registro(rows) -> list[tuple[str, str]]:
+    """Converte mensagens salvas em turnos (papel, texto): 'user' ou 'assistant', alternados e começando por 'user'."""
+    turnos: list[list[str]] = []
+    for r in rows:
+        papel = "user" if r["autor"] == "cliente" else "assistant"
+        texto = f"[atendente humano] {r['texto']}" if r["autor"] == "atendente" else r["texto"]
+        if turnos and turnos[-1][0] == papel:
+            turnos[-1][1] += "\n" + texto
+        else:
+            turnos.append([papel, texto])
+    while turnos and turnos[0][0] != "user":
+        turnos.pop(0)
+    return [(p, t) for p, t in turnos]
 
 
 def agora_texto() -> str:
@@ -75,6 +92,12 @@ class AtendenteGemini:
         ])]
         self.historico: list = []
         self.ultimo_uso: dict | None = None
+
+    def carregar_historico(self, turnos: list[tuple[str, str]]) -> None:
+        from google.genai import types
+
+        self.historico = [types.Content(role="user" if p == "user" else "model", parts=[types.Part(text=t)])
+                          for p, t in turnos]
 
     def responder(self, mensagem: str) -> str:
         from google.genai import types
@@ -135,6 +158,9 @@ class AtendenteClaude:
         self.historico: list = []
         self.ultimo_uso: dict | None = None
 
+    def carregar_historico(self, turnos: list[tuple[str, str]]) -> None:
+        self.historico = [{"role": p, "content": t} for p, t in turnos]
+
     def responder(self, mensagem: str) -> str:
         inicio = len(self.historico)
         self.historico.append({"role": "user", "content": mensagem})
@@ -186,5 +212,9 @@ def criar_atendente(loja: dict, cliente: str = "terminal", con=None):
     classe, var_chave, modelo_padrao = PROVEDORES[ia]
     if not os.getenv(var_chave):
         raise SystemExit(f"Falta a chave {var_chave} no arquivo .env.")
-    acoes = Acoes(loja, con or conectar(), cliente)
-    return classe(loja, os.getenv("MODELO") or modelo_padrao, acoes)
+    con = con or conectar()
+    acoes = Acoes(loja, con, cliente)
+    atendente = classe(loja, os.getenv("MODELO") or modelo_padrao, acoes)
+    # Retoma a conversa salva (ex.: depois de reiniciar o servidor ou de um atendente humano devolver ao bot).
+    atendente.carregar_historico(turnos_do_registro(conversas.historico(con, loja["_id"], cliente, limite=30)))
+    return atendente
