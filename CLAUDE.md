@@ -37,7 +37,7 @@ Atendimento humano: pelo painel web, porque usar o app WhatsApp Business e a Clo
 4. Webhook do WhatsApp (número de teste) — código pronto (`bot/whatsapp.py`); falta conectar ao app da Meta
 5. Transferência para humano e registro das conversas ✅ — ação `chamar_atendente` + painel web com senha (`bot/painel.py`); bot fica em silêncio no modo humano e retoma com o histórico salvo
 6. Link de pagamento real (provável Asaas sandbox para a demo)
-7. Demo na nuvem: chat web (`bot/chat_web.py`, `/chat`) hospedado no Render (plano grátis: dorme após 15 min sem uso e apaga o SQLite)
+7. Demo na nuvem ✅: chat web (`bot/chat_web.py`, `/chat`) no Render, https://chatbot-loja-pv8n.onrender.com (plano grátis, região Virginia; dorme após 15 min sem uso e apaga o SQLite). Deploy automático a cada push na `main`. Variáveis no Render: GEMINI_API_KEY, CHAT_CODIGO, PAINEL_SENHA
 
 ## Regras do bot (não negociáveis)
 
