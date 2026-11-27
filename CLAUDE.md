@@ -18,8 +18,8 @@ O disparador de mensagens é **outro projeto**, não entra aqui.
 | Item | Decisão |
 |---|---|
 | Linguagem | Python 3.12, gerenciado com `uv` |
-| IA | API do Claude, SDK `anthropic`. Modelo em `MODELO` no `.env` (padrão `claude-haiku-5-5`; comparar com `claude-sonnet-5-5`) |
-| Base da loja | `lojas/<LOJA>/loja.json`, inteira no prompt com prompt caching |
+| IA | Escolhida por `IA` no `.env`. Testes: **Gemini** camada gratuita (SDK `google-genai`, `gemini-3.5-flash-lite`). Produção, se o cliente investir: **Claude** (SDK `anthropic`, `claude-haiku-5-5`). Código das duas em `bot/atendente.py` |
+| Base da loja | `lojas/<LOJA>/loja.json`, inteira no prompt (com prompt caching no Claude) |
 | Dados | SQLite (pedidos, agendamentos, conversas) |
 | Canal | WhatsApp Cloud API da Meta, direto (sem BSP). Desenvolvimento com o número de teste |
 | Pagamento | A decidir na etapa 6 (provável Mercado Pago) |
@@ -49,7 +49,8 @@ Pendentes: como o humano assume a conversa (etapa 5; verificar se o app WhatsApp
 - **WhatsApp:** só a API oficial. Bibliotecas que automatizam o WhatsApp Web (whatsapp-web.js, Baileys) violam os termos e podem fazer o número ser banido.
 - **LGPD:** telefone, nome e conversas são dados pessoais; guardar só o necessário.
 - **Segredos:** em `.env` (no `.gitignore`); `.env.example` vai para o git.
-- **Custos:** limite de gasto configurado no Console da Anthropic.
+- **Gemini grátis:** pelos termos (mar/2026), o Google usa o conteúdo da camada gratuita para melhorar produtos, com possível revisão humana. Serve para testes com a loja fictícia; com clientes reais, usar camada paga do Gemini ou o Claude.
+- **Custos:** com o Claude, limite de gasto configurado no Console da Anthropic.
 
 ## Comandos
 
